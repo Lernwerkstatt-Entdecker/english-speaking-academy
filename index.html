@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>English Speaking Academy</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eef3f9;color:#20344c;font:18px Arial,sans-serif}
+header{background:#173b63;color:white;text-align:center;padding:30px 15px}
+h1{margin:10px 0;font-size:32px}
+h2{color:#173b63}
+main{max-width:950px;margin:auto;padding:16px}
+nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px}
+button{font:inherit;background:#245c91;color:white;border:0;border-radius:12px;padding:13px;margin:5px 0;cursor:pointer}
+button:hover{background:#173b63}
+button:focus-visible,input:focus-visible{outline:3px solid #e8a000}
+nav button{background:white;color:#173b63;border:2px solid #b5cbe0}
+nav button.active{background:#245c91;color:white}
+section{background:white;border-radius:18px;padding:22px;margin-top:18px;box-shadow:0 3px 12px #0001}
+p{line-height:1.6}
+.alphabet{display:grid;grid-template-columns:repeat(auto-fit,minmax(65px,1fr));gap:8px}
+.alphabet button{font-size:27px}
+small{display:block;font-size:14px;margin-top:5px}
+.help,details{background:#fff4d6;padding:15px;border-radius:12px;margin:15px 0}
+summary{cursor:pointer;font-weight:bold}
+.big{font-size:36px;font-weight:bold;text-align:center;letter-spacing:3px;padding:20px}
+input[type=text]{font:inherit;width:100%;padding:12px;border:2px solid #b5cbe0;border-radius:8px}
+table{width:100%;border-collapse:collapse}
+td,th{text-align:left;padding:10px;border-bottom:1px solid #dce5ef}
+.good{color:#17643e;font-weight:bold}
+.feedback{padding:10px;line-height:1.5}
+.finish{background:#217650}
+.progress{background:#d4e0eb;height:15px;border-radius:15px;overflow:hidden}
+#bar{height:100%;background:#32a476;width:0;transition:.3s}
+label{display:block;padding:10px}
+input[type=checkbox]{width:22px;height:22px;vertical-align:middle}
+footer{text-align:center;padding:25px;font-size:14px}
+</style>
+</head>
+<body>
+
+<header>
+<div>YEAR 8 · SPEAKING EXAM</div>
+<h1>🇬🇧 English Speaking Academy</h1>
+<p>Listen. Speak. Practise. Succeed!</p>
+</header>
+
+<main>
+<p id="progressText">0 von 5 Stationen geschafft</p>
+<div class="progress"><div id="bar"></div></div>
+
+<h2>Choose your mission!</h2>
+<nav id="navigation"></nav>
+<section id="content"></section>
+
+<details>
+<summary>🚨 Emergency sentences – Hilfe</summary>
+<p><b>Can you repeat that, please?</b><br>
+Kannst du das bitte wiederholen?</p>
+<p><b>Can you speak more slowly, please?</b><br>
+Kannst du bitte langsamer sprechen?</p>
+<p><b>How do you spell that?</b><br>
+Wie buchstabiert man das?</p>
+<p><b>Sorry, I don't understand.</b><br>
+Entschuldigung, ich verstehe das nicht.</p>
+<button onclick="speak('Can you repeat that, please?')">🔊 Listen</button>
+</details>
+</main>
+
+<footer>English Speaking Academy · Lernwerkstatt</footer>
+
+<script>
+const letters="ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+const sounds=["äi","bi","si","di","ii","ef","dschii","äitsch","ai","dschäi","käi","el","em","en","ou","pi","kju","ar","es","ti","ju","wi","dabbelju","eks","wai","sed"];
+
+const names=["LUCY","JAMES","BROWN","MILLER","EMILY","GREEN","OLIVER","WHITE","HARRIS","WILSON"];
+
+const questions=[
+["Wie heißt du?","What is your name?","My name is ..."],
+["Wie buchstabierst du deinen Nachnamen?","How do you spell your last name?","It's ..."],
+["Wie alt bist du?","How old are you?","I am ... years old."],
+["Wo wohnst du?","Where do you live?","I live in ..."],
+["Was ist dein Hobby?","What is your hobby?","My hobby is ..."],
+["Was ist deine Lieblingsfarbe?","What is your favourite colour?","My favourite colour is ..."]
+];
+
+const people=[
+["Sophie","Brown","14","London","Dancing"],
+["Jack","Wilson","13","Oxford","Football"],
+["Emily","Green","14","Bristol","Drawing"],
+["Noah","Miller","15","York","Gaming"],
+["Lily","White","13","Leeds","Swimming"],
+["Ben","Harris","14","Bath","Music"]
+];
+
+const fields=["First name","Last name","Age","City","Hobby"];
+
+const prompts=[
+"What is your first name?",
+"What is your last name?",
+"How old are you?",
+"Where do you live?",
+"What is your hobby?"
+];
+
+let page=0,word=0,q=0,round=0,role="",exam=0;
+let completed=new Set();
+
+function speak(text){
+ if(!("speechSynthesis" in window)){
+ alert("Audio ist auf diesem Gerät leider nicht verfügbar.");
+ return;
+ }
+ speechSynthesis.cancel();
+ const u=new SpeechSynthesisUtterance(text);
+ u.lang="en-GB";
+ u.rate=0.7;
+ const voice=speechSynthesis.getVoices().find(v=>v.lang==="en-GB");
+ if(voice)u.voice=voice;
+ speechSynthesis.speak(u);
+}
+
+function spell(text){
+ speak(text.toUpperCase().split("").join(", "));
+}
+
+function go(n){
+ page=n;
+ render();
+}
+
+function finish(){
+ completed.add(page);
+ if(page<4)page++;
+ render();
+}
+
+function nextWord(){
+ word=(word+1)%names.length;
+ render();
+}
+
+function nextQuestion(){
+ q=(q+1)%questions.length;
+ render();
+}
+
+function setRound(n){
+ round=n;
+ role="";
+ render();
+}
+
+function setRole(r){
+ role=r;
+ render();
+}
+
+function checkSpelling(){
+ const answer=document.getElementById("answer").value.trim().toUpperCase();
+ document.getElementById("feedback").textContent=
+ answer===names[word]?
+ "🌟 Excellent! Well done!":
+ "💪 Try again! Höre noch einmal genau hin.";
+}
+
+function randomName(){
+ let n=word;
+ while(n===word)n=Math.floor(Math.random()*names.length);
+ word=n;
+ render();
+}
+
+function card(person){
+ return "<table>"+fields.map((f,i)=>
+ "<tr><td>"+f+"</td><td><b>"+person[i]+"</b></td></tr>"
+ ).join("")+"</table>";
+}
+
+function checkGap(){
+ const target=people[round*2+(role==="A"?1:0)];
+ let correct=0;
+ fields.forEach((f,i)=>{
+ const input=document.getElementById("gap"+i);
+ const ok=input.value.trim().toLowerCase()===target[i].toLowerCase();
+ input.style.borderColor=ok?"#217650":"#e6a000";
+ if(ok)correct++;
+ });
+ document.getElementById("feedback").textContent=
+ correct===5?"🌟 Excellent! Everything is correct!":
+ correct+" von 5 richtig. Frage noch einmal nach!";
+}
+
+function render(){
+ document.getElementById("progressText").textContent=
+ completed.size+" von 5 Stationen geschafft";
+ document.getElementById("bar").style.width=(completed.size*20)+"%";
+
+ const titles=["🔤 Alphabet","🎧 Spelling","💬 Questions","👥 Information Gap","🏆 Exam"];
+ document.getElementById("navigation").innerHTML=titles.map((t,i)=>
+ `<button class="${page===i?"active":""}" onclick="go(${i})">${t}${completed.has(i)?" ✓":""}</button>`
+ ).join("");
+
+ const end='<button class="finish" onclick="finish()">✓ Station geschafft</button>';
+ let html="";
+
+ if(page===0){
+ html=`
+ <h2>🔤 Mission 1: Alphabet Training</h2>
+ <p>Tippe auf die Buchstaben. Höre zu und sprich laut nach.</p>
+ <div class="alphabet">
+ ${letters.map((l,i)=>`<button onclick="speak('${l}')">${l}<small>${sounds[i]}</small></button>`).join("")}
+ </div>
+ <div class="help">
+ <b>Watch out! Diese Buchstaben sind besonders wichtig.</b>
+ <p>A – E – I<br>G – J<br>Y – W</p>
+ <button onclick="speak('A, E, I, G, J, Y, W')">🔊 Listen</button>
+ </div>
+ <h3>Now it's your turn!</h3>
+ <p>Buchstabiere deinen Vor- und Nachnamen laut.</p>
+ ${end}`;
+ }
+
+ if(page===1){
+ html=`
+ <h2>🎧 Mission 2: Spelling Challenge</h2>
+ <p>Höre die Buchstaben und schreibe den Namen auf.</p>
+ <p>Exercise ${word+1} / ${names.length}</p>
+ <button onclick="spell(names[word])">🔊 Listen</button>
+ <input type="text" id="answer" placeholder="Type the name ..." aria-label="Gehörter Name" autocomplete="off">
+ <button onclick="checkSpelling()">✓ Check</button>
+ <div class="feedback" id="feedback" aria-live="polite"></div>
+ <details><summary>💡 Hilfe</summary>
+ Höre mehrmals hin. Schreibe jeden Buchstaben einzeln auf.
+ <p>Solution: <b>${names[word]}</b></p>
+ </details>
+ <button onclick="nextWord()">Next name →</button>
+ <h3>🎲 Speaking Challenge</h3>
+ <p>Buchstabiere diesen Namen selbst laut.</p>
+ <div class="big">${names[word]}</div>
+ <button onclick="spell(names[word])">🔊 Aussprache prüfen</button>
+ <button onclick="randomName()">🎲 New name</button>
+ <p>${end}</p>`;
+ }
+
+ if(page===2){
+ html=`
+ <h2>💬 Mission 3: Question Training</h2>
+ <p>Wie lautet diese Frage auf Englisch?</p>
+ <p>Question ${q+1} / ${questions.length}</p>
+ <div class="help"><b>${questions[q][0]}</b></div>
+ <details><summary>💡 Englische Frage anzeigen</summary>
+ <p>${questions[q][1]}</p>
+ <button onclick="speak(questions[q][1])">🔊 Listen</button>
+ </details>
+ <details><summary>💬 Hilfe für deine Antwort</summary>
+ <p>${questions[q][2]}</p>
+ </details>
+ <p>Sprich die Frage und deine Antwort laut.</p>
+ <button onclick="nextQuestion()">Next question →</button>
+ <p>${end}</p>`;
+ }
+
+ if(page===3){
+ html=`
+ <h2>👥 Mission 4: Information Gap</h2>
+ <p>Arbeitet zu zweit. Jeder braucht ein eigenes Gerät.
+ Wählt dieselbe Runde, aber unterschiedliche Rollen.</p>
+ <div class="help">🤫 Zeigt euch eure Karten nicht!</div>
+ <p>Choose your round:</p>
+ ${[0,1,2].map(i=>`<button onclick="setRound(${i})">${round===i?"✓ ":""}Round ${i+1}</button>`).join(" ")}
+ <p>Choose your role:</p>
+ <button onclick="setRole('A')">Partner A</button>
+ <button onclick="setRole('B')">Partner B</button>`;
+
+ if(role){
+ const own=people[round*2+(role==="A"?0:1)];
+ html+=`
+ <h3>🔒 Your identity card – Partner ${role}</h3>
+ <p>Du spielst diese Person.</p>
+ ${card(own)}
+ <h3>🔍 Find out about your partner</h3>
+ <p>Stelle englische Fragen und ergänze die fehlenden Informationen.</p>
+ <p>Lass dir den Nachnamen buchstabieren!</p>
+ <table>${fields.map((f,i)=>`<tr><td>${f}</td><td><input type="text" id="gap${i}" aria-label="${f}" placeholder="?"></td></tr>`).join("")}</table>
+ <details><summary>💡 Useful questions</summary>
+ ${prompts.map((p,i)=>`<p>${p}<br><button onclick="speak(prompts[${i}])">🔊 Listen</button></p>`).join("")}
+ <p>How do you spell your last name?</p>
+ <p>Can you repeat that, please?</p>
+ </details>
+ <button onclick="checkGap()">✓ Check your information</button>
+ <div class="feedback" id="feedback" aria-live="polite"></div>
+ ${end}`;
+ }
+ }
+
+ if(page===4){
+ html=`
+ <h2>🏆 Mission 5: Exam Challenge</h2>
+ <p>Versuche jetzt, möglichst ohne Hilfen zu sprechen.</p>
+ <h3>Part 1 – About you</h3>
+ <p>Introduce yourself.</p>
+ <p>Spell your first name and your last name.</p>
+ <h3>Part 2 – Interview</h3>
+ <p>Dein Partner stellt dir Fragen zu dieser Person.</p>
+ ${card(people[exam])}
+ <p>Tauscht anschließend die Rollen.</p>
+ <button onclick="exam=(exam+1)%people.length;render()">🎲 New role card</button>
+ <h3>My speaking checklist</h3>
+ <label><input type="checkbox"> I can spell my name.</label>
+ <label><input type="checkbox"> I can ask questions.</label>
+ <label><input type="checkbox"> I can answer questions.</label>
+ <label><input type="checkbox"> I can ask someone to repeat.</label>
+ <button class="finish" onclick="finish()">✓ Finish training</button>
+ ${completed.size===5?'<div class="help"><h2>🎉 Well done!</h2><p>You finished the English Speaking Academy!</p><p>Be proud of yourself!</p></div>':""}`;
+ }
+
+ document.getElementById("content").innerHTML=html;
+}
+
+render();
+</script>
+</body>
+</html>
